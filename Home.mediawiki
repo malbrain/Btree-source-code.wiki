@@ -182,7 +182,7 @@ fosterbtreed    14 8192 4      1.1GB      9:05/30:21/ 2:26        2GB/16K /262K/
 threads2h       14 8192 4      1.1GB      7:44/25:31/ 6:30        2GB/16K /262K/5
 </pre>
 
-Finally, the 3.9GB genome dataset with 77589282 50 character lines from http://hgdownload.cse.ucsc.edu/goldenPath/dasNov1/bigZips/dasNov1.unmasked.fa was split into 5 equal peices and indexed by 5 threads:
+Finally, the 3.9GB genome dataset with 77589282 50 character lines from http://hgdownload.cse.ucsc.edu/goldenPath/dasNov1/bigZips/scaffold.fa.gz was split into 5 equal peices and indexed by 5 threads:
 <pre>
 time threads2h tst.dbgenome w 14 32768 4 0 genaa genab genac genad genae
 
