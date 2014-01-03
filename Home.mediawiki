@@ -4,11 +4,11 @@ The methods presented by Jaluta compromise concurrency.  As an update search pro
 
 Instead of the hierarchical S-U-X BTree latch modes, there are three independent page latches.  This is accomplished using advisory file locking from the underlying O/S over three independent sub-segments of each node’s address space:
 
-  * The first segment is an sharable <code>AccessIntent</code> lock and exclusive <code>NodeDelete</code> lock.
+::The first segment is an sharable <code>AccessIntent</code> lock and exclusive <code>NodeDelete</code> lock.
 
-  * The second segment is the classic sharable <code>ReadLock</code> and exclusive <code>WriteLock</code> for the node.
+::The second segment is the classic sharable <code>ReadLock</code> and exclusive <code>WriteLock</code> for the node.
 
-  * The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.
+::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.
 
 This enhancement allows symmetric Blink node consolidation and reuse with relative simplicity compared to previous approaches.
 
@@ -61,7 +61,7 @@ To enable multi-processing, a latch manager was written in fosterbtreee which us
 ===Detailed Benchmarks===
 
 On a 64 bit linux system with 4 cpu cores and 8 GB RAM, the following benchmark results were obtained using the skew1_1 thru skew5_1 datasets from www.naskitis.com.  These files are comprised of 752495240 keys, of which 1401774 are unique.
-<code>
+<pre>
 time threads2g tst.db w 14 32768 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
 program         buffer params  btree size    elapsed/user /system     notes
@@ -82,17 +82,16 @@ btree2r          (file-io)        52MB        125:58/31:00/87:00      1 process
 
 threads2h       14 32768 4        52MB          4:59/15:20/00:07      5 processes
 
-fosterbtreee    14 32768 4        52MB         19:44/74:33/01:43      5 processes
+fosterbtreee    14 32768 4        52MB         19:44/74:33/01:43      5 processes<
 
 fosterbtreeg    14 32768 4        52MB          5:56/22:03/00:10      5 processes
 
 btree2r         14 32768 4        52MB        365:03/41:00/835:00     5 processes
 
 jaluta2         14 32768 0        51MB         88:00/50:00/225:00     5 processes
-</code>
-
+</pre>
 Reverse line numbers were appended to the skew1_1 dataset lines and the resulting file of 177999203 distinct keys was inserted 5 times in parallel. Note that the 4 duplicate inserts for each key had no effect, and that the total btree size exceeds memory capacity.  The first 6 tests involved 5 threads, then 10 and 50:
-<code>
+<pre>
 time threads2g tst.dbmax w 14 16384 6 1 skew1_1 skew1_1 skew1_1 skew1_1 skew1_1
 
 program         buffer params    btree elapsed/ user /system  pool/page/mmap/threads
@@ -124,10 +123,10 @@ threads2h       12 16384 8      11.2GB  143:32/482:21/48:30   16GB/ 4K /1MB /50
 fosterbtreeb    12 16384 8      11.2GB  122:33/474:33/10:30   16GB/ 4K /1MB /50
 
 fosterbtreed    12 16384 8      11.2GB  175:26/645:19/52:08   16GB/ 4K /1MB /50
-</code>
+</pre>
 
 Next the 28772169 distinct keys in the distinct_1 dataset with unique line numbers appended across 5 inserts for a total of 143860845 unique keys were inserted in parallel in 5 threads with the following results:
-<code>
+<pre>
 time threads2h tst.dis w 14 8192 6 100000000 distinct_1 distinct_1 distinct_1 distinct_1 distinct_1
 
 program         buffer params  btree size    elapsed/user /system     notes
@@ -147,10 +146,10 @@ fosterbtreeb    12 8192 8       7.7GB          18:49/24:53/26:30      8GB pool, 
 fosterbtreed    12 8192 8       7.7GB          21:47/14:06/09:18      8GB pool, 4K pages
 
 fosterbtreef    12 8192 8       7.7GB          20:12/33:59/24:24      8GB pool, 4K pages
-</code>
+</pre>
 
 To test the raw reading metrics, the distinct_1 data set was indexed with no key modifications, and the resulting btree was searched with the skew data sets.  Construction times are given here:
-<code>
+<pre>
 time fosterbtreef tst.dis w 14 8192 4 0 distinct_1
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
@@ -164,10 +163,10 @@ fosterbtreee    14 8192 4      1.1GB       2:16/ 1:59/00:04       2GB/16K /262K/
 fosterbtreed    14 8192 4      1.1GB       2:04/ 1:48/00:04       2GB/16K /262K/1
 
 threads2h       14 8192 4      1.1GB       1:57/ 1:35/00:04       2GB/16K /262K/1
-</code>
+</pre>
 
 with search times given here:
-<code>
+<pre>
 time fosterbtreef tst.dis f 14 8192 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
 program         buffer params  btree    elapsed/user/system      pool/page/mmap/threads
@@ -181,10 +180,10 @@ fosterbtreee    14 8192 4      1.1GB     16:25/60:07/ 1:22        2GB/16K /262K/
 fosterbtreed    14 8192 4      1.1GB      9:05/30:21/ 2:26        2GB/16K /262K/5
 
 threads2h       14 8192 4      1.1GB      7:44/25:31/ 6:30        2GB/16K /262K/5
-</code>
+</pre>
 
 Finally, the 3.9GB genome dataset with 77589282 50 character lines from http://hgdownload.cse.ucsc.edu/goldenPath/dasNov1/bigZips/dasNov1.unmasked.fa was split into 5 equal peices and indexed by 5 threads:
-<code>
+<pre>
 time threads2h tst.dbgenome w 14 32768 4 0 genaa genab genac genad genae
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
@@ -198,7 +197,7 @@ fosterbtreee    14 32768 4     4.2GB      17:45/55:12/ 7:34       8GB/16K /262K/
 fosterbtreef    14 32768 4     4.2GB       5:36/11:03/ 3:27       8GB/16K /262K/5
 
 fosterbtreeg    14 32768 4     4.2GB       4:38/ 9:06/ 3:16       8GB/16K /262K/5
-</code>
+</pre>
 
 Note that threads2h has three test and set latches hosted by each btree page and use sched_yield to implement multi-process shared access. Fosterbtreed has page latches local to the buffer pool manager and is multi-threaded/single-process only.  The buffer manager for seg_bits < 3 was fixed in threads2h and fosterbtreed. Fosterbtreed uses standard pthreads rwlocks.
 
