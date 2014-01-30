@@ -8,7 +8,7 @@ Instead of the hierarchical S-U-X BTree latch modes, there are three independent
 
 ::The second segment is the classic sharable <code>ReadLock</code> and exclusive <code>WriteLock</code> for the node.
 
-::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.
+::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.  This is relaxed in the Foster B-tree code where each page has a queue of unposted right siblings, and there are multiple SMO outstanding.
 
 This enhancement allows symmetric Blink node consolidation and reuse with relative simplicity compared to previous approaches.
 
@@ -16,13 +16,13 @@ An additional improvement over Jaluta's BLink node layout is the introduction of
 
 ===Node Consolidation===
 
-Empty nodes are removed in three stages.  First, a half-merge is performed by moving the right node's contents into the left empty node.  The link pointer of the right node is set to point to the left node and its delete bit is set.  Second, the left node's fence key is removed from its parent node and the right node's fence key is updated with the left node's pointer.  Finally, any remaining readers to the right node are drained by obtaining its <code>NodeDelete</code> and <code>WriteLock</code> and the deleted right node is placed on free list as an available node.
+Empty nodes are removed in two stages.  First, a half-merge is performed by moving the right node's contents into the left empty node.  Second, the left node's fence key is removed from its parent node and the right node's fence key is updated with the left node's pointer.  Finally, any remaining readers to the right node are drained by obtaining its <code>NodeDelete</code> and <code>WriteLock</code> and the deleted right node is placed on free list as an available node.
 
 The desired effect is enabling and simplifying empty node consolidation and reuse at minimal cost while maintaining the level of concurrency of the original BLink method.
 
 ===Key Size and Node Layout===
 
-The node size is specifiable in bits, from 9 (512) thru 20 (1 MB) and stores variable sized keys, each from 1 thru 255 bytes in length.  The node has a delete bit which redirects searches to the link (left) node.  Each key has a deleted bit which allows keeping the fence key value on the page after it's deleted.  The space in the node for deleted keys is reclaimed during node cleanup.
+The node size is specifiable in bits, from 9 (512) thru 20 (1 MB) and stores variable sized keys, each from 1 thru 255 bytes in length.  Each key has a deleted bit which allows keeping the fence key value on the page after it's deleted.  The space in the node for deleted keys is reclaimed during node cleanup.
 
 ===Buffer Pool Manager===
 
@@ -44,15 +44,15 @@ When run on a 64 bit operating system it is possible to configure the buffer poo
 
 ===Multiple Process/Multiple Thread Version===
 
-A multi-process/multi-thread version is available on the download page.  The B-tree page latch operating-system advisory locking calls have been replaced by much faster test and set  (<code>__sync_fetch_and_add __sync_fetch_and_or</code>) built-in gcc calls on linux and similar calls on Windows.  The <code>-D STANDALONE</code> command line interface has been re-ordered to allow for multiple input file names which are processed by independent threads in parallel.  The page latch sets have been located on the pages themselves to permit multi-processed applications to share access to the B-tree.  The resulting lock manager does not guarantee fairness to the contending threads.
+A multi-process/multi-thread version is available on the download page.  The B-tree page latch operating-system advisory locking calls have been replaced by much faster test and set  (<code>__sync_fetch_and_add __sync_fetch_and_or</code>) built-in gcc calls on linux and similar calls on Windows.  The <code>-D STANDALONE</code> command line interface has been re-ordered to allow for multiple input file names which are processed by independent threads in parallel.  The page latch sets have been located on the first few B-tree pages to permit multi-processed applications to share access to the B-tree.  The resulting latch manager does not guarantee fairness to the contending threads.
 
-Note: linux version 2.6 processes mmap calls serially among threads, hobbling the buffer pool manager in multi-threaded applications with inadequate resources.  Ensure the buffer pool manager is configured with page and pool segment size and pool slots so that remapping is not required during operation.
+Note: linux version 2.6 handles mmap calls serially among threads, hobbling the buffer pool manager in multi-threaded applications with inadequate resources.  Ensure the buffer pool manager is configured with page and pool segment size and pool slots so that remapping is not required during operation.
 
 ===Foster B-trees===
 
 An experimental Single Process/Multi-threaded implementation that increases concurrency by utilizing Foster child relationships between siblings was inspired by Goetz Graefe's work and is available on the download page.  The basic Foster B-tree mechanism has been enhanced by allowing more than one foster child to accumulate in a temporary parent node while they are being posted into permanent parent nodes, instead of the single foster child relationship into a single chain as described by Mr. Graefe.   Also the sibling right pointers are maintained to facilitate enumerating keys in order from the B-tree.
 
-Fosterbtreed.c on the download page utilizes pthread rwlock programming (Slim Reader Writer on WIN32).  A 50% decreased performance is charted in the benchmark tables, and is attributable to the use of the rwlocks rather than the sched_yield approach used in fosterbtreeb and threads2h.
+Fosterbtreee.c on the download page utilizes pthread rwlock programming (Slim Reader Writer on WIN32).  A decreased performance is charted in the benchmark tables, and is attributable to the use of the rwlocks rather than the sched_yield approach used in fosterbtreeb and threads2h.
 
 The test scenarios below offer foster btrees an advantage as new pages of keys do not need to be immediately remapped after creating them as they do for parent modification in the threads2h code.  Foster btrees issue their parent modification from the left sibling rather than the right (newpage) sibling.
 
