@@ -86,7 +86,7 @@ fosterbtreee    14 32768 4        52MB         19:44/74:33/01:43      5 processe
 
 fosterbtreeg    14 32768 4        52MB          5:56/22:03/00:10      5 processes
 
-btree2r         14 32768 4        52MB        365:03/41:00/835:00     5 processes
+btree2t          (file-io)        54MB         45:23/12:46/153:47     5 processes
 
 jaluta2         14 32768 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
