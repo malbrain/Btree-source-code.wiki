@@ -50,7 +50,7 @@ Note: linux version 2.6 handles mmap calls serially among threads, hobbling the 
 
 ===Foster B-trees===
 
-An experimental Single Process/Multi-threaded implementation that increases concurrency by utilizing Foster child relationships between siblings was inspired by Goetz Graefe's work and is available on the download page.  The basic Foster B-tree mechanism has been enhanced by allowing more than one foster child to accumulate in a temporary parent node while they are being posted into permanent parent nodes, instead of the single foster child relationship into a single chain as described by Mr. Graefe.   Also the sibling right pointers are maintained to facilitate enumerating keys in order from the B-tree.
+An experimental Single Process/Multi-threaded implementation that increases concurrency by utilizing Foster child relationships between siblings was inspired by Goetz Graefe's work and is available on the download page.  The basic Foster B-tree mechanism has been enhanced by allowing more than one foster child to accumulate in a temporary foster parent node queue while they are being posted into permanent parent nodes, instead of the single foster child relationship into a single chain as described by Mr. Graefe.   Also the sibling right pointers are maintained to facilitate enumerating keys in order from the B-tree and node deletion.
 
 Fosterbtreee.c on the download page utilizes pthread rwlock programming (Slim Reader Writer on WIN32).  A decreased performance is charted in the benchmark tables, and is attributable to the use of the rwlocks rather than the sched_yield approach used in fosterbtreeb and threads2h.
 
@@ -78,7 +78,7 @@ fosterbtreef    14 32768 4        52MB         12:32/48:05/00:21      5 threads
 
 fosterbtreeg    14 32768 4        52MB         10:25/38:56/00:11      5 threads
 
-btree2r          (file-io)        52MB        125:58/31:00/87:00      1 process
+btree2t          (file-io)        54MB         84:51/13:02/71:50      1 process
 
 threads2h       14 32768 4        52MB          4:59/15:20/00:07      5 processes
 
