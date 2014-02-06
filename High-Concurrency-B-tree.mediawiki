@@ -160,9 +160,9 @@ fosterbtreef    14 8192 4      1.1GB       2:14/ 2:01/00:04       2GB/16K /262K/
 
 fosterbtreee    14 8192 4      1.1GB       2:16/ 1:59/00:04       2GB/16K /262K/1
 
-fosterbtreed    14 8192 4      1.1GB       2:04/ 1:48/00:04       2GB/16K /262K/1
+threads2i       14 8192 4      1.1GB       1:25/ 1:17/00:06       2GB/16K /262K/1
 
-threads2h       14 8192 4      1.1GB       1:57/ 1:35/00:04       2GB/16K /262K/1
+threads2h       14 8192 4      1.1GB       1:28/ 1:19/00:06       2GB/16K /262K/1
 </pre>
 
 with search times given here:
