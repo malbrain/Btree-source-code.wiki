@@ -139,7 +139,7 @@ fosterbtreed    14 8192 6       7.5GB          27:41/14:56/12:09      8GB pool, 
 
 fosterbtreef    14 8192 6       7.5GB          26:06/36:02/33:23      8GB pool, 16K pages
 
-threads2h       12 8192 8       7.7GB          23:23/24:43/22:13      8GB pool, 4K pages
+threads2h       12 8192 8       7.7GB          11:23/11:06/04:20     8GB pool, 4K pages
 
 fosterbtreeb    12 8192 8       7.7GB          18:49/24:53/26:30      8GB pool, 4K pages
 
