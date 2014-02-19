@@ -48,15 +48,9 @@ A multi-process/multi-thread version is available on the download page.  The B-t
 
 Note: linux version 2.6 handles mmap calls serially among threads, hobbling the buffer pool manager in multi-threaded applications with inadequate resources.  Ensure the buffer pool manager is configured with page and pool segment size and pool slots so that remapping is not required during operation.
 
-===Foster B-trees===
+===Latch Manager===
 
-An experimental Single Process/Multi-threaded implementation that increases concurrency by utilizing Foster child relationships between siblings was inspired by Goetz Graefe's work and is available on the download page.  The basic Foster B-tree mechanism has been enhanced by allowing more than one foster child to accumulate in a temporary foster parent node queue while they are being posted into permanent parent nodes, instead of the single foster child relationship into a single chain as described by Mr. Graefe.   Also the sibling right pointers are maintained to facilitate enumerating keys in order from the B-tree and node deletion.
-
-Fosterbtreee.c on the download page utilizes pthread rwlock programming (Slim Reader Writer on WIN32).  A decreased performance is charted in the benchmark tables, and is attributable to the use of the rwlocks rather than the sched_yield approach used in fosterbtreeb and threads2h.
-
-The test scenarios below offer foster btrees an advantage as new pages of keys do not need to be immediately remapped after creating them as they do for parent modification in the threads2h code.  Foster btrees issue their parent modification from the left sibling rather than the right (newpage) sibling.
-
-To enable multi-processing, a latch manager was written in fosterbtreee which uses the first few pages of the btree to host a fixed number of sharable pthreads read/write locks for pages.  The default value of <code>BT_latchtable</code> is 128.  The performance for this version was very poor.  In fosterbtreef the pthreads rwlocks were replaced by the faster test and set spin locks. Finally in fosterbtreeg the get and set spin locks were moved from the latch manager to the pages themselves in a manner similar to threads2g.
+To enable multi-processing, a latch manager was written in threads2h which uses the first few pages of the btree to host a fixed number of sharable pthreads read/write locks for pages.  The default value of <code>BT_latchtable</code> is 128.
 
 ===Detailed Benchmarks===
 
@@ -68,25 +62,11 @@ program         buffer params  btree size    elapsed/user /system     notes
 
 threads2h       14 32768 4        52MB          6:13/23:03/00:11      5 threads
 
-fosterbtreeb    14 32768 4        52MB          5:35/20:50/00:09      5 threads
-
-fosterbtreed    14 32768 4        52MB         11:55/31:47/08:18      5 threads
-
-fosterbtreee    14 32768 4        52MB         24:48/90:19/02:05      5 threads
-
-fosterbtreef    14 32768 4        52MB         12:32/48:05/00:21      5 threads
-
-fosterbtreeg    14 32768 4        52MB         10:25/38:56/00:11      5 threads
-
-btree2t          (file-io)        54MB         84:51/13:02/71:50      1 process
+btree2s          (file-io)        54MB         84:51/13:02/71:50      1 process
 
 threads2h       14 32768 4        52MB          4:59/15:20/00:07      5 processes
 
-fosterbtreee    14 32768 4        52MB         19:44/74:33/01:43      5 processes<
-
-fosterbtreeg    14 32768 4        52MB          5:56/22:03/00:10      5 processes
-
-btree2t          (file-io)        54MB         45:23/12:46/153:47     5 processes
+btree2s          (file-io)        54MB         45:23/12:46/153:47     5 processes
 
 jaluta2         14 32768 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
@@ -98,31 +78,11 @@ program         buffer params    btree elapsed/ user /system  pool/page/mmap/thr
 
 threads2h       14 16384 6      10.8GB   16:13/ 52:09/05:31   16GB/16K /1MB /5
 
-fosterbtreeb    14 16384 6      10.8GB   16:28/ 53:24/06:50   16GB/16K /1MB /5
-
-fosterbtreed    14 16384 6      10.8GB   23:09/ 62:16/12:01   16GB/16K /1MB /5
-
-fosterbtreee    14 16384 6      10.8GB   94:07/343:48/11:44   16GB/16K /1MB /5
-
-fosterbtreef    14 16384 6      10.8GB   24:44/ 85:35/08:16   16GB/16K /1MB /5
-
 threads2h       12 16384 8      11.2GB   21:19/ 52:44/07:21   16GB/ 4K /1MB /5
-
-fosterbtreeb    12 16384 8      11.2GB   16:39/ 53:22/04:54   16GB/ 4K /1MB /5
-
-fosterbtreed    12 16384 8      11.2GB   21:53/ 66:28/08:36   16GB/ 4K /1MB /5
 
 threads2h       12 16384 8      11.2GB   35:41/102:15/13:09   16GB/ 4K /1MB /10
 
-fosterbtreeb    12 16384 8      11.2GB   29:10/101:56/06:03   16GB/ 4K /1MB /10
-
-fosterbtreed    12 16384 8      11.2GB   38:21/134:46/12:27   16GB/ 4K /1MB /10
-
 threads2h       12 16384 8      11.2GB  143:32/482:21/48:30   16GB/ 4K /1MB /50
-
-fosterbtreeb    12 16384 8      11.2GB  122:33/474:33/10:30   16GB/ 4K /1MB /50
-
-fosterbtreed    12 16384 8      11.2GB  175:26/645:19/52:08   16GB/ 4K /1MB /50
 </pre>
 
 Next the 28772169 distinct keys in the distinct_1 dataset with unique line numbers appended across 5 inserts for a total of 143860845 unique keys were inserted in parallel in 5 threads with the following results:
@@ -133,32 +93,14 @@ program         buffer params  btree size    elapsed/user /system     notes
 
 threads2h       14 8192 6       7.5GB          43:30/30:14/46:33      8GB pool, 16K pages
 
-fosterbtreeb    14 8192 6       7.5GB          23:17/28:42/33:51      8GB pool, 16K pages
-
-fosterbtreed    14 8192 6       7.5GB          27:41/14:56/12:09      8GB pool, 16K pages
-
-fosterbtreef    14 8192 6       7.5GB          26:06/36:02/33:23      8GB pool, 16K pages
-
 threads2h       12 8192 8       7.7GB          11:23/11:06/04:20     8GB pool, 4K pages
-
-fosterbtreeb    12 8192 8       7.7GB          18:49/24:53/26:30      8GB pool, 4K pages
-
-fosterbtreed    12 8192 8       7.7GB          21:47/14:06/09:18      8GB pool, 4K pages
-
-fosterbtreef    12 8192 8       7.7GB          20:12/33:59/24:24      8GB pool, 4K pages
 </pre>
 
 To test the raw reading metrics, the distinct_1 data set was indexed with no key modifications, and the resulting btree was searched with the skew data sets.  Construction times are given here:
 <pre>
-time fosterbtreef tst.dis w 14 8192 4 0 distinct_1
+time threads2h tst.dis w 14 8192 4 0 distinct_1
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
-
-fosterbtreeg    14 8192 4      1.1GB       1:59/ 1:43/00:04       2GB/16K /262K/1
-
-fosterbtreef    14 8192 4      1.1GB       2:14/ 2:01/00:04       2GB/16K /262K/1
-
-fosterbtreee    14 8192 4      1.1GB       2:16/ 1:59/00:04       2GB/16K /262K/1
 
 threads2i       14 8192 4      1.1GB       1:25/ 1:17/00:06       2GB/16K /262K/1
 
@@ -167,17 +109,9 @@ threads2h       14 8192 4      1.1GB       1:28/ 1:19/00:06       2GB/16K /262K/
 
 with search times given here:
 <pre>
-time fosterbtreef tst.dis f 14 8192 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
+time threads2h tst.dis f 14 8192 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
 program         buffer params  btree    elapsed/user/system      pool/page/mmap/threads
-
-fosterbtreeg    14 8192 4      1.1GB     10:10/36:48/ 6:41        2GB/16K /262K/5
-
-fosterbtreef    14 8192 4      1.1GB     12:28/44:36/ 0:41        2GB/16K /262K/5
-
-fosterbtreee    14 8192 4      1.1GB     16:25/60:07/ 1:22        2GB/16K /262K/5
-
-fosterbtreed    14 8192 4      1.1GB      9:05/30:21/ 2:26        2GB/16K /262K/5
 
 threads2h       14 8192 4      1.1GB      7:44/25:31/ 6:30        2GB/16K /262K/5
 </pre>
@@ -189,19 +123,8 @@ time threads2h tst.dbgenome w 14 32768 4 0 genaa genab genac genad genae
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
 threads2h       14 32768 4     4.2GB       3:54/ 6:45/ 3:03       8GB/16K /262K/5
-
-fosterbtreed    14 32768 4     4.2GB       4:31/ 6:55/ 2:47       8GB/16K /262K/5
-
-fosterbtreee    14 32768 4     4.2GB      17:45/55:12/ 7:34       8GB/16K /262K/5
-
-fosterbtreef    14 32768 4     4.2GB       5:36/11:03/ 3:27       8GB/16K /262K/5
-
-fosterbtreeg    14 32768 4     4.2GB       4:38/ 9:06/ 3:16       8GB/16K /262K/5
 </pre>
 
-Note that threads2h has three test and set latches hosted by each btree page and use sched_yield to implement multi-process shared access. Fosterbtreed has page latches local to the buffer pool manager and is multi-threaded/single-process only.  The buffer manager for seg_bits < 3 was fixed in threads2h and fosterbtreed. Fosterbtreed uses standard pthreads rwlocks.
-
-Fosterbtreee uses pthreads rwlock latches hosted by a latch manager utilizing the first few pages of the btree.  Fosterbtreef uses a latch manager with test and set latches.  Fosterbtreeg uses the same latch mechanism as threads2h. Other than the location and implementation of the latches, all of these programs share the same buffer manager code.
 
 ===Contact Information===
 
