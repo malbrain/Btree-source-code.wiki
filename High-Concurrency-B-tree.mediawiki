@@ -8,7 +8,7 @@ Instead of the hierarchical S-U-X BTree latch modes, there are three independent
 
 ::The second segment is the classic sharable <code>ReadLock</code> and exclusive <code>WriteLock</code> for the node.
 
-::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.  This is relaxed in the Foster B-tree code where each page has a queue of unposted right siblings, and there are multiple SMO outstanding.
+::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.
 
 This enhancement allows symmetric Blink node consolidation and reuse with relative simplicity compared to previous approaches.
 
@@ -32,57 +32,53 @@ In the single process/multi-threaded implementations the buffer pool manager is 
 
 ===Recommended Parameter Values===
 
-From experimental trials, when there is enough memory to fit the Btree into physical memory, the program runs best with the buffer pool manager set to 32768 segments, and the page size set to 16 bits.  10 million 32 byte random hex keys (330 MB) index in 97 seconds on a linux64 system or 131 seconds on a linux32 system.
+From experimental trials, when there is enough memory to fit the Btree into physical memory, the program runs best with the buffer pool manager set to 64000 segments, and the page size set to 12 bits, and the segment size set per the maximum file size. The 28.7 million key, 304 MB distinct_1 dataset from www.naskitis.com, indexes in 1:11 on a linux64 system with a 1GB page buffer pool (64000 segments with 2^3 pages per segment). A search of the distinct_1 dataset with the skew1_1 dataset, 177 million keys in a 1GB file, requires 5:13.
 
-The 28.7 million key, 304 MB distinct_1 dataset from www.naskitis.com, indexes in 303 seconds on a linux64 system with a 2GB page buffer pool (32768 segments with one page per segment at 65536 bytes each). A search of the distinct_1 dataset with the skew1_1 dataset, 177 million keys in a 1GB file, requires 1184 seconds.  For comparison, the jaluta program requires 255 seconds to build, and 849 seconds to search, when run with the same parameters. Of these times, approximately 1/2 is taken by the lock and unlock linux system calls when creating the Btree, and 3/4 when finding keys.
-
-After the size of the Btree exceeds the size of physical memory, the time spent accessing the disk for leaf nodes dwarfs these considerations.
+After the size of the Btree exceeds the size of physical memory, the time spent accessing the disk for leaf nodes begins to dwarf these considerations.
 
 ===64 Bit Operational Notes===
 
-When run on a 64 bit operating system it is possible to configure the buffer pool manager to bring the entire B-tree into the address space, thus obviating the need to unmap and remap file segments to cover all of the Btree pages.  The buffer pool segment size is configured by the number of pages per segment in bits.  Thus a setting of 14 for this parameter together with a page size of 16 bits means that each of the 32768 buffer pool segments will be 1GB in size, which means that a Btree size of 32TB can be managed without the cost of repeatedly mapping and remaping segments.
+When run on a 64 bit operating system it is possible to configure the buffer pool manager to bring the entire B-tree into the address space, thus obviating the need to unmap and remap file segments to cover all of the Btree pages.  The buffer pool segment size is configured by the number of pages per segment in bits.  Thus a setting of 8 for this parameter together with a page size of 12 bits means that each of the 64000 buffer pool segments will be 1MB in size for a total of 64GB.  Larger values up to 20 will mean that a Btree size of 256TB can be managed without the overhead of repeatedly mapping and remaping segments.
 
 ===Multiple Process/Multiple Thread Version===
 
-A multi-process/multi-thread version is available on the download page.  The B-tree page latch operating-system advisory locking calls have been replaced by much faster test and set  (<code>__sync_fetch_and_add __sync_fetch_and_or</code>) built-in gcc calls on linux and similar calls on Windows.  The <code>-D STANDALONE</code> command line interface has been re-ordered to allow for multiple input file names which are processed by independent threads in parallel.  The page latch sets have been located on the first few B-tree pages to permit multi-processed applications to share access to the B-tree.  The resulting latch manager does not guarantee fairness to the contending threads.
+A multi-process/multi-thread version is available on the download page.  The B-tree page latch operating-system advisory locking calls have been replaced by much faster test and set  (<code>__sync_lock_test_and_set</code>) built-in gcc calls on linux and similar calls on Windows.  The <code>-D STANDALONE</code> command line interface has been re-ordered to allow for multiple input file names which are processed by independent threads in parallel.  The page latch sets have been located on the first few B-tree pages to permit multi-processed applications to share access to the B-tree and its latches.  The resulting latch manager does not guarantee fairness to the contending threads.
 
 Note: linux version 2.6 handles mmap calls serially among threads, hobbling the buffer pool manager in multi-threaded applications with inadequate resources.  Ensure the buffer pool manager is configured with page and pool segment size and pool slots so that remapping is not required during operation.
 
 ===Latch Manager===
 
-To enable multi-processing, a latch manager was written in threads2h which uses the first few pages of the btree to host a fixed number of sharable pthreads read/write locks for pages.  The default value of <code>BT_latchtable</code> is 128.
+To enable multi-processing, a latch manager was written beginning with threads2h and btree2t which uses the first few pages of the btree to host a fixed number of latches.  Threads2h uses sharable pthreads read/write locks for pages, while btree2t uses smaller test & set latches.  The default value for <code>BT_latchtable</code> is 128.
 
 ===Detailed Benchmarks===
 
-On a 64 bit linux system with 4 cpu cores and 8 GB RAM, the following benchmark results were obtained using the skew1_1 thru skew5_1 datasets from www.naskitis.com.  These files are comprised of 752495240 keys, of which 1401774 are unique.
+On a 64 bit linux system with 4 cpu cores, 16 GB RAM, and a Nimble raid storage array, the following benchmark results were obtained using the skew1_1 thru skew5_1 datasets from www.naskitis.com.  These files are comprised of 752495240 keys, of which 1401774 are unique. Some of the test involve appending a line number to the keys which makes all 752M unique.
 <pre>
-time threads2g tst.db w 14 32768 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
+threads2h tst.db w 12 16000 1 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
-program         buffer params  btree size    elapsed/user /system     notes
+program         buffer params  btree size       real/user /system     notes
 
-threads2h       14 32768 4        52MB          6:13/23:03/00:11      5 threads
+threads2h       12 16000 1        52MB          7:48/27:00/01:30      5 threads
 
-btree2s          (file-io)        54MB         84:51/13:02/71:50      1 process
+btree2s          (file-io)        54MB         45:51/13:22/155:96     5 processes
 
-threads2h       14 32768 4        52MB          4:59/15:20/00:07      5 processes
-
-btree2s          (file-io)        54MB         45:23/12:46/153:47     5 processes
+btree2t          (file-io)        54MB         17:07/13:56/34:33      5 processes
 
 jaluta2         14 32768 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
-Reverse line numbers were appended to the skew1_1 dataset lines and the resulting file of 177999203 distinct keys was inserted 5 times in parallel. Note that the 4 duplicate inserts for each key had no effect, and that the total btree size exceeds memory capacity.  The first 6 tests involved 5 threads, then 10 and 50:
+Line numbers were appended to the skew1_1 thru skew5_1 dataset lines and the resulting aggregate of 752495240 distinct keys was inserted in parallel by 5 threads. Note that the total btree size of 36 GB exceeds memory capacity.
 <pre>
-time threads2g tst.dbmax w 14 16384 6 1 skew1_1 skew1_1 skew1_1 skew1_1 skew1_1
+threads2h tst.dbsuper w 12 38000 8 1 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
-program         buffer params    btree elapsed/ user /system  pool/page/mmap/threads
+program         buffer params    btree    real/ user /system  pool/page/mmap/threads
 
-threads2h       14 16384 6      10.8GB   16:13/ 52:09/05:31   16GB/16K /1MB /5
+threads2h       12 38000 8      10.8GB   16:13/ 52:09/05:31   16GB/16K /1MB /5
 
-threads2h       12 16384 8      11.2GB   21:19/ 52:44/07:21   16GB/ 4K /1MB /5
+threads2h       12 38000 8      11.2GB   21:19/ 52:44/07:21   16GB/ 4K /1MB /5
 
-threads2h       12 16384 8      11.2GB   35:41/102:15/13:09   16GB/ 4K /1MB /10
+threads2h       12 38000 8      11.2GB   35:41/102:15/13:09   16GB/ 4K /1MB /10
 
-threads2h       12 16384 8      11.2GB  143:32/482:21/48:30   16GB/ 4K /1MB /50
+threads2h       12 38000 8      11.2GB  143:32/482:21/48:30   16GB/ 4K /1MB /50
 </pre>
 
 Next the 28772169 distinct keys in the distinct_1 dataset with unique line numbers appended across 5 inserts for a total of 143860845 unique keys were inserted in parallel in 5 threads with the following results:
