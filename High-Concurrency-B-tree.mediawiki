@@ -30,6 +30,8 @@ A buffer pool manager for memory mapped segments of pages is included that utili
 
 In the single process/multi-threaded implementations the buffer pool manager is shared by multiple threads and utilizes a combination of "lock-striping" and GCLOCK in the buffer pool manager's hash table to reduce contention for the manager's resources.
 
+A more traditional buffer pool manager was written for btree2u which uses the first n pages of the btree file to support an n page buffer pool in a multi-process/single-thread environment.  As pages are evicted from the buffer pool they are written to the btree using file I/O.  In the tst.dbsuper results shown below, a buffer pool of 4GB was configured.
+
 ===Recommended Parameter Values===
 
 From experimental trials, when there is enough memory to fit the Btree into physical memory, the program runs best with the buffer pool manager set to 64000 segments, and the page size set to 12 bits, and the segment size set per the maximum file size. The 28.7 million key, 304 MB distinct_1 dataset from www.naskitis.com, indexes in 1:11 on a linux64 system with a 1GB page buffer pool (64000 segments with 2^3 pages per segment). A search of the distinct_1 dataset with the skew1_1 dataset, 177 million keys in a 1GB file, requires 5:13.
