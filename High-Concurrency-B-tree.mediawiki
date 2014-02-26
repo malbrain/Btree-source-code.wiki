@@ -66,19 +66,19 @@ btree2t          (file-io)        54MB         17:07/13:56/34:33      5 processe
 
 jaluta2         14 32768 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
-Line numbers were appended to the skew1_1 thru skew5_1 dataset lines and the resulting aggregate of 752495240 distinct keys was inserted in parallel by 5 threads. Note that the total btree size of 36 GB exceeds memory capacity.
+Line numbers were appended to the skew1_1 thru skew5_1 dataset lines and the resulting aggregate of 752495240 distinct keys was inserted in parallel by 5 threads. Note that the total btree size of 36.9 GB exceeds memory capacity.
 <pre>
 threads2h tst.dbsuper w 12 38000 8 1 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
 program         buffer params    btree    real/ user /system  pool/page/mmap/threads
 
-threads2h       12 38000 8      10.8GB   16:13/ 52:09/05:31   16GB/16K /1MB /5
+threads2h       12 38000 8      36.9GB   34:14/ 68:58/12:12   38GB/ 4K /1MB /5
 
-threads2h       12 38000 8      11.2GB   21:19/ 52:44/07:21   16GB/ 4K /1MB /5
+threads2h       12 38000 8      36.9GB   21:19/ 52:44/07:21   38GB/ 4K /1MB /5
 
-threads2h       12 38000 8      11.2GB   35:41/102:15/13:09   16GB/ 4K /1MB /10
+threads2h       12 38000 8      36.9GB   35:41/102:15/13:09   38GB/ 4K /1MB /10
 
-threads2h       12 38000 8      11.2GB  143:32/482:21/48:30   16GB/ 4K /1MB /50
+threads2h       12 38000 8      11.2GB  143:32/482:21/48:30   38GB/ 4K /1MB /50
 </pre>
 
 Next the 28772169 distinct keys in the distinct_1 dataset with unique line numbers appended across 5 inserts for a total of 143860845 unique keys were inserted in parallel in 5 threads with the following results:
