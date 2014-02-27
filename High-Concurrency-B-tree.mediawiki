@@ -8,7 +8,7 @@ Instead of the hierarchical S-U-X BTree latch modes, there are three independent
 
 ::The second segment is the classic sharable <code>ReadLock</code> and exclusive <code>WriteLock</code> for the node.
 
-::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress.
+::The third segment exclusive <code>ParentModification</code> lock is held while a node's fence value is posted or removed from its parent node (SMO) during a split or consolidation.  It is obtained with lock-coupling over the page's <code>WriteLock</code>. This ensures that these structure modifications are serialized with respect to one another, while allowing release of the <code>WriteLock</code> on the node for increased concurrency when there is only one SMO in progress for a given node.
 
 This enhancement allows symmetric Blink node consolidation and reuse with relative simplicity compared to previous approaches.
 
@@ -16,45 +16,47 @@ An additional improvement over Jaluta's BLink node layout is the introduction of
 
 ===Node Consolidation===
 
-Empty nodes are removed in two stages.  First, a half-merge is performed by moving the right node's contents into the left empty node.  Second, the left node's fence key is removed from its parent node and the right node's fence key is updated with the left node's pointer.  Finally, any remaining readers to the right node are drained by obtaining its <code>NodeDelete</code> and <code>WriteLock</code> and the deleted right node is placed on free list as an available node.
+Empty nodes are removed in two stages.  First, a half-merge is performed by moving the right node's contents into the left empty node.  Second, the left node's fence key is removed from its parent node and the right node's fence key is updated with the left node's pointer.  Finally, any remaining readers to the right node are drained by obtaining its <code>NodeDelete</code> and <code>WriteLock</code> and the deleted right node is placed on free list as an available node.  When a fence key in an upper level node is deleted, its upper levels are updated with the node's new fence key.  This is not required when the fence key of a leaf page is deleted.  When the root node is reduced to a single entry, a level is removed from the tree by promoting the single child as the new root node.
 
 The desired effect is enabling and simplifying empty node consolidation and reuse at minimal cost while maintaining the level of concurrency of the original BLink method.
 
 ===Key Size and Node Layout===
 
-The node size is specifiable in bits, from 9 (512) thru 20 (1 MB) and stores variable sized keys, each from 1 thru 255 bytes in length.  Each key has a deleted bit which allows keeping the fence key value on the page after it's deleted.  The space in the node for deleted keys is reclaimed during node cleanup.
+The node size is specifiable in bits, from 9 (512) thru 20 (1 MB) and stores variable sized keys, each from 1 thru 255 bytes in length.  Each key has a deleted bit which allows keeping the fence key value on the page after it's deleted.  The space in the node from deleted keys is reclaimed during node cleanup.
 
 ===Buffer Pool Manager===
 
-A buffer pool manager for memory mapped segments of pages is included that utilizes the underlying O/S file mapping interface.  Up to 65536 segments are managed (this is a linux and WIN32 system limitation).  The Buffer Manager will also run without a pool or file mapping, using standard file system reads and writes when the pool size is set to zero segments.  Segment size is set to the number of desired pages in bits (a setting of 4 means 16 pages).  With a large enough segment size it is possible to entirely map the Btree into virtual memory. Note that file mapping is not supported over network file systems.
+A buffer pool manager for memory mapped segments of pages is included that utilizes the underlying O/S file mapping interface.  Up to 65536 segments are managed (this is a linux and WIN32 system limitation).  The Buffer Manager will also run without a pool or file mapping, using standard file system reads and writes when the pool size is set to zero segments.  Segment size is set to the number of desired pages in bits (a setting of 4 means 16 pages).  With a large enough segment size it is possible to entirely map the Btree into virtual memory. Note that this file mapping approach is not supported over network file systems.
 
 In the single process/multi-threaded implementations the buffer pool manager is shared by multiple threads and utilizes a combination of "lock-striping" and GCLOCK in the buffer pool manager's hash table to reduce contention for the manager's resources.
 
-A more traditional buffer pool manager was written for btree2u which uses the first n pages of the btree file to support an n page buffer pool in a multi-process/single-thread environment.  As pages are evicted from the buffer pool they are written to the btree using file I/O.  In the tst.dbsuper results shown below, a buffer pool of 4GB was configured.
+A more traditional buffer pool manager was written beginning with btree2u which uses the first n pages of the btree file to support an n page buffer pool in a multi-process/single-thread environment.  As pages are evicted from the buffer pool they are written to the btree using file I/O.  In the tst.dbsuper results shown below, a buffer pool of 4GB was configured.
 
 ===Recommended Parameter Values===
 
-From experimental trials, when there is enough memory to fit the Btree into physical memory, the program runs best with the buffer pool manager set to 64000 segments, and the page size set to 12 bits, and the segment size set per the maximum file size. The 28.7 million key, 304 MB distinct_1 dataset from www.naskitis.com, indexes in 1:11 on a linux64 system with a 1GB page buffer pool (64000 segments with 2^3 pages per segment). A search of the distinct_1 dataset with the skew1_1 dataset, 177 million keys in a 1GB file, requires 5:13.
+From experimental trials, when there is enough memory to fit the Btree into physical memory, the programs run best with the buffer pool manager set to 64000 segments, and the page size set to 12 bits, and the segment size set per the maximum file size. The 28.7 million key, 304 MB distinct_1 dataset from www.naskitis.com, indexes in 1:11 on a linux64 system with a 1GB page buffer pool (64000 segments with 2^3 pages per segment). A search of the distinct_1 dataset with the skew1_1 dataset, 177 million keys in a 1GB file, requires 5:13.
 
-After the size of the Btree exceeds the size of physical memory, the time spent accessing the disk for leaf nodes begins to dwarf these considerations.
+After the size of the Btree exceeds the size of physical memory, the time spent accessing the disk for leaf nodes begins to dwarf these considerations, and the btree2u traditional approach of file I/O from the buffer pool to the backing Btree is more efficient.
 
 ===64 Bit Operational Notes===
 
 When run on a 64 bit operating system it is possible to configure the buffer pool manager to bring the entire B-tree into the address space, thus obviating the need to unmap and remap file segments to cover all of the Btree pages.  The buffer pool segment size is configured by the number of pages per segment in bits.  Thus a setting of 8 for this parameter together with a page size of 12 bits means that each of the 64000 buffer pool segments will be 1MB in size for a total of 64GB.  Larger values up to 20 will mean that a Btree size of 256TB can be managed without the overhead of repeatedly mapping and remaping segments.
 
+The traditional btree2u approach of managing individual pages in a buffer pool requries only enough pages in the buffer pool to hold the upper levels of the Btree.
+
 ===Multiple Process/Multiple Thread Version===
 
-A multi-process/multi-thread version is available on the download page.  The B-tree page latch operating-system advisory locking calls have been replaced by much faster test and set  (<code>__sync_lock_test_and_set</code>) built-in gcc calls on linux and similar calls on Windows.  The <code>-D STANDALONE</code> command line interface has been re-ordered to allow for multiple input file names which are processed by independent threads in parallel.  The page latch sets have been located on the first few B-tree pages to permit multi-processed applications to share access to the B-tree and its latches.  The resulting latch manager does not guarantee fairness to the contending threads.
+The multi-process/multi-thread versions are available on the download page.  The B-tree page latch operating-system advisory locking calls have been replaced by much faster test and set  (<code>__sync_lock_test_and_set</code>) built-in gcc calls on linux and similar calls on Windows.  The <code>-D STANDALONE</code> command line interface has been re-ordered to allow for multiple input file names which are processed by independent threads in parallel.  The page latch sets have been located on the first few B-tree pages to permit multi-processed applications to share access to the B-tree and its latches.  The resulting latch manager does not guarantee fairness to the contending threads.
 
-Note: linux version 2.6 handles mmap calls serially among threads, hobbling the buffer pool manager in multi-threaded applications with inadequate resources.  Ensure the buffer pool manager is configured with page and pool segment size and pool slots so that remapping is not required during operation.
+Note: linux version 2.6 handles mmap calls serially among threads, hobbling the buffer pool manager in multi-threaded applications with inadequate resources.  Ensure the buffer pool manager is configured with page and pool segment size and pool slots so that remapping is not required during operation.  Btree2u is not affected by this problem as only the buffer pool is mmaped into memory.
 
 ===Latch Manager===
 
-To enable multi-processing, a latch manager was written beginning with threads2h and btree2t which uses the first few pages of the btree to host a fixed number of latches.  Threads2h uses sharable pthreads read/write locks for pages, while btree2t uses smaller test & set latches.  The default value for <code>BT_latchtable</code> is 128.
+To enable multi-processing, a latch manager was written beginning with threads2h and btree2t which uses the first few pages of the btree to host a fixed number of latches.  Threads2h uses sharable pthreads read/write locks for pages, while btree2t uses smaller test & set latches.  The default value for <code>BT_latchtable</code> is 128.  On btree2u the latch table is the same size as the buffer pool.
 
 ===Detailed Benchmarks===
 
-On a 64 bit linux system with 4 cpu cores, 16 GB RAM, and a Nimble raid storage array, the following benchmark results were obtained using the skew1_1 thru skew5_1 datasets from www.naskitis.com.  These files are comprised of 752495240 keys, of which 1401774 are unique. Some of the test involve appending a line number to the keys which makes all 752M unique.
+On a 64 bit linux system with 4 cpu cores, 16 GB RAM, and a Nimble raid storage array, the following benchmark results were obtained using the skew1_1 thru skew5_1 datasets from www.naskitis.com.  These files are comprised of 752495240 keys, of which 1401774 are unique. Some of the test listed below involve appending a line number to the keys which makes all 752M unique.
 <pre>
 threads2h tst.db w 12 16384 1 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
@@ -147,15 +149,15 @@ Goetz Graefe reviewed earlier versions of this work and made several observation
 
 The basic idea is that there are five lock types for each node in three independent sets:
 
-1. (set 1) <code>AccessIntent</code>: Sharable. The node address has been obtained and will be read. Incompatible with <code>NodeDelete</code>.
+1. (set 1) <code>AccessIntent</code>: Sharable. The node page number has been obtained and the node will be read. Incompatible with <code>NodeDelete</code>.
 
-2. (set 1) <code>NodeDelete</code>: Exclusive.  The node has no pointer. Wait until all readers have relinquished <code>AccessIntent</code>. Incompatible with <code>AccessIntent</code>.
+2. (set 1) <code>NodeDelete</code>: Exclusive.  The node page number has been removed from its parent page. Wait until all readers have relinquished <code>AccessIntent</code>. Incompatible with <code>AccessIntent</code>.
 
-3. (set 2) <code>ReadLock</code>: Sharable. Read the node. Incompatible with <code>WriteLock</code>.
+3. (set 2) <code>ReadLock</code>: Sharable. Read lock the node. Incompatible with <code>WriteLock</code>.
 
 4. (set 2) <code>WriteLock</code>: Exclusive. Modify the node. Incompatible with <code>ReadLock</code> and other <code>WriteLock</code>.
 
-5. (set 3) <code>ParentModification</code>: Exclusive. Change the parent's keys. Incompatible with another <code>ParentModification</code>. 
+5. (set 3) <code>ParentModification</code>: Exclusive. Change the parent's keys for the node. Incompatible with another <code>ParentModification</code>. 
 
 For Search:
 A <code>ReadLock</code> is obtained for the root node. While descending the tree, a <code>ReadLock</code> on a parent is latch-coupled with obtaining <code>AccessIntent</code> on the child node.  A <code>ReadLock</code> (or <code>WriteLock</code> for insert/delete at the target level) on the child node is latch-coupled with <code>AccessIntent</code>.  The search ends with either a <code>ReadLock</code> or <code>WriteLock</code> on the target node.
@@ -170,7 +172,7 @@ For Delete:
 A key is removed from a node under a <code>WriteLock</code> obtained during Search.  The same delete module is used for both leaf and branch nodes.
 
 For Consolidation of an empty node:
-A <code>WriteLock</code> is obtained for the right sibling node, its contents copied into the empty left node under the existing <code>WriteLock</code>, and the right sibling delete bit is set.  The right sibling link field is set to point to the left node, which will direct subsequent searches to the left node.  A <code>ParentModification</code> lock is latch-coupled with the <code>WriteLock</code> for the left node (which will stall if another <code>ParentModification</code> is underway), and the <code>WriteLock</code> on the right node is also released.  The old left node fence key is removed from its parent, and the old right node fence key is updated in its parent to point to the left node. The  <code>ParentModification</code> lock on the left node is released.  A <code>NodeDelete</code> and<code>WriteLock</code> is obtained for the right node.  There are now no pointers and no readers to the right node, and it is placed onto a free-list for use in subsequent splits. The  <code>NodeDelete</code> and <code>WriteLock</code> is removed on the now free node.
+A <code>WriteLock</code> is obtained for the right sibling node, its contents copied into the empty left node under the existing <code>WriteLock</code>, and the right sibling kill bit is set.  The right sibling link field is set to point to the left node, which will direct subsequent searches to the left node.  A <code>ParentModification</code> lock is latch-coupled with the <code>WriteLock</code> for the left node (which will stall if another <code>ParentModification</code> is underway), and the <code>WriteLock</code> on the right node is also released.  The old left node fence key is removed from its parent, and the old right node fence key is updated in its parent to point to the left node. The  <code>ParentModification</code> lock on the left node is released.  A <code>NodeDelete</code> and<code>WriteLock</code> is obtained for the right node.  There are now no pointers and no readers to the right node, and it is placed onto a free-list for use in subsequent splits. The  <code>NodeDelete</code> and <code>WriteLock</code> is removed on the now free node.
 
 The bottom line is that the structure modifications to the upper tree levels are serialized while the node itself remains unlocked for subsequent reads and writes while the structure modification proceeds.  Except for Consolidate (and during latch-coupling), only one node is locked at a time.
 
@@ -196,7 +198,7 @@ ParentModification  Y    Y     Y    Y     N
 
 ===Costs and Mitigations===
 
-The extra cost in the protocol is the need to obtain two node locks at each level after the root during Searches instead of one in Jaluta's method.  This is mitigated by not having to perform latch upgrades during inserts or deletes.  Note that the multiple-thread version reduces latch cost to virtual zero.
+The extra cost in the protocol is the need to obtain two node locks at each level after the root during Searches instead of one in Jaluta's method.  This is mitigated by not having to perform latch upgrades during inserts or deletes.  Note that the multiple-thread versions, or the latch manager installed from btree2t onwards, reduce latch costs to virtual zero.
 
 ==Code API==
 
