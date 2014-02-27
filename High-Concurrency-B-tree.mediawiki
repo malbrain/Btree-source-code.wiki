@@ -87,7 +87,7 @@ threads2j       12 38000 8      36.9GB   32:10/70:40/  8:44   38GB/ 4K /1MB /5 t
 
 Next the 28772169 distinct keys in the distinct_1 dataset with unique line numbers appended across 5 inserts for a total of 143860845 unique keys were inserted in parallel in 5 threads with the following results:
 <pre>
-time threads2h tst.dis w 12 8192 8 100000000 distinct_1 distinct_1 distinct_1 distinct_1 distinct_1
+threads2h tst.dis w 12 8192 8 100000000 distinct_1 distinct_1 distinct_1 distinct_1 distinct_1
 
 program         buffer params  btree size    elapsed/user /system     notes
 
@@ -95,38 +95,43 @@ btree2t         12 8192 8       7.7GB           6:32/ 9:35/3:20     8GB pool, 4K
 
 threads2h       12 8192 8       7.7GB           6:45/14:11/4:41     8GB pool, 4K pages
 
-btree2u         12 128000       6.4GB           8:13/10:12/8:45     512MB pool, 4K pages
+btree2u         12 128000       6.4GB           7:07/10:50/8:45     512MB pool, 4K pages
 </pre>
 
 To test the raw reading metrics, the distinct_1 data set was indexed with no key modifications, and the resulting btree was searched with the skew data sets.  Construction times are given here:
 <pre>
-time threads2h tst.dis w 14 8192 4 0 distinct_1
+threads2h tst.dis w 14 8192 4 0 distinct_1
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
 threads2i       14 8192 4      1.1GB       1:25/ 1:17/00:06       2GB/16K /262K/1
 
 threads2h       14 8192 4      1.1GB       1:28/ 1:19/00:06       2GB/16K /262K/1
+
+btree2u         12 32000       920MB       1:47/ 1:13/00:33       128MB/4K/  4K/1
 </pre>
 
 with search times given here:
 <pre>
-time threads2h tst.dis f 14 8192 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
+threads2h tst.dis f 14 8192 4 0 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
 program         buffer params  btree    elapsed/user/system      pool/page/mmap/threads
 
 threads2h       14 8192 4      1.1GB      7:44/25:31/ 6:30        2GB/16K /262K/5
+
+btree2u         12 32000       920MB      7:38/25:40/ 2:40      128MB/ 4K /  4K/1, 5 Processes
 </pre>
 
-Finally, the 3.9GB genome dataset with 77589282 50 character lines from http://hgdownload.cse.ucsc.edu/goldenPath/dasNov1/bigZips/scaffold.fa.gz was split into 5 equal peices and indexed by 5 threads:
+Finally, the 3.9GB genome dataset with 77589282 50 character lines from http://hgdownload.cse.ucsc.edu/goldenPath/dasNov1/bigZips/scaffold.fa.gz was split into 5 equal pieces and indexed by 5 threads:
 <pre>
-time threads2h tst.dbgenome w 14 32768 4 0 genaa genab genac genad genae
+threads2h tst.dbgenome w 14 32768 4 0 genaa genab genac genad genae
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
 threads2h       14 32768 4     4.2GB       3:54/ 6:45/ 3:03       8GB/16K /262K/5
-</pre>
 
+btree2u         12 128000      4.2GB       3:36/ 6:14/ 4:02     512MB/ 4K /  4K/5 processes
+</pre>
 
 ===Contact Information===
 
