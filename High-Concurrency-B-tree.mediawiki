@@ -95,7 +95,7 @@ btree2t         12 8192 8       7.7GB           6:32/ 9:35/3:20     8GB pool, 4K
 
 threads2h       12 8192 8       7.7GB           6:45/14:11/4:41     8GB pool, 4K pages
 
-btree2u         12 128000       6.4GB           7:15/ 9:30/6:00     512MB pool, 4K pages
+btree2u         12 128000       6.4GB           8:13/10:12/8:45     512MB pool, 4K pages
 </pre>
 
 To test the raw reading metrics, the distinct_1 data set was indexed with no key modifications, and the resulting btree was searched with the skew data sets.  Construction times are given here:
