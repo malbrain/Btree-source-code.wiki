@@ -126,15 +126,15 @@ threads2h       14 8192 4      1.1GB      9:14/32:20/ 1:16        2GB/16K /262K/
 btree2u         12 32000       920MB      7:38/25:40/ 2:40      128MB/ 4K /  na/5 Processes
 </pre>
 
-Finally, the 3.9GB genome dataset with 77589282 50 character lines from http://hgdownload.cse.ucsc.edu/goldenPath/dasNov1/bigZips/scaffold.fa.gz was split into 5 equal pieces and indexed by 5 threads:
+Finally, a penny sort file of 100M unique keys was split into 10 equal pieces of 1GB each, and indexed by 10 threads:
 <pre>
-threads2h tst.dbgenome w 14 32768 4 0 genaa genab genac genad genae
+btree2u tst.dbpenny penny[0-9] w 12 2000000 
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
-threads2h       14 32768 4     4.2GB       3:00/ 7:29/ 1:26       8GB/16K /262K/5
+threads2h       14 26000 6     4.2GB        3:00/ 7:29/ 1:26      26GB/16K /262K/5
 
-btree2u         12 128000      4.2GB       3:36/ 6:14/ 4:02     512MB/ 4K /  na/5 processes
+btree2u         12 2000000    24.7GB     138:36/20:14/23:02       8GB/ 4K /  na/10 processes
 </pre>
 
 ===Contact Information===
