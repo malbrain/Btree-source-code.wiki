@@ -132,9 +132,9 @@ btree2u tst.dbpenny penny[0-9] w 12 2000000
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
-threads2h       14 26000 6    24.2GB     55:43/19:16 /18:44      26GB/16K /262K/5
+threads2h       14 18000 6    17.4GB     55:43/19:16 /18:44      18GB/16K /262K/5
 
-btree2u         12 2000000    24.7GB     138:36/20:14/23:02       8GB/ 4K /  na/10 processes
+btree2u         12 2000000    17.5GB     72:36/20:14/23:02        1GB/ 4K /  na/10 processes
 </pre>
 
 ===Contact Information===
