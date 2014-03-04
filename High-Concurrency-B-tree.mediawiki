@@ -128,13 +128,13 @@ btree2u         12 32000       920MB      7:38/25:40/ 2:40      128MB/ 4K /  na/
 
 Finally, a penny sort file of 100M unique keys was split into 10 equal pieces of 1GB each, and indexed by 10 threads:
 <pre>
-btree2u tst.dbpenny penny[0-9] w 12 2000000 
+btree2u tst.dbpenny penny[0-9] w 12 128000
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
-threads2h       12 18000 8    17.4GB      51:43/23:32/27:42      18GB/16K /262K/10
+threads2h       12 18000 8    17.4GB      53:37/25:42/32:06      18GB/ 4K / 1MB/10
 
-btree2u         12 128000     17.0GB      57:56/33:14/60:02     500MB/ 4K /  na/10 processes
+btree2u         12 128000     17.0GB      57:56/33:14/60:02     512MB/ 4K /  na/10 processes
 </pre>
 
 ===Contact Information===
