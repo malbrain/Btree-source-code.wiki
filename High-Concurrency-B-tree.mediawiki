@@ -42,7 +42,7 @@ After the size of the Btree exceeds the size of physical memory, the time spent 
 
 When run on a 64 bit operating system it is possible to configure the buffer pool manager to bring the entire B-tree into the address space, thus obviating the need to unmap and remap file segments to cover all of the Btree pages.  The buffer pool segment size is configured by the number of pages per segment in bits.  Thus a setting of 8 for this parameter together with a page size of 12 bits means that each of the 64000 buffer pool segments will be 1MB in size for a total of 64GB.  Larger values up to 20 will mean that a Btree size of 256TB can be managed without the overhead of repeatedly mapping and remaping segments.
 
-The traditional btree2u approach of managing individual pages in a buffer pool requries only enough pages in the buffer pool to hold the upper levels of the Btree.
+The traditional btree2u approach of managing individual pages in a buffer pool requires only enough pages in the buffer pool to hold the upper, non-leaf levels of the Btree.
 
 ===Multiple Process/Multiple Thread Version===
 
@@ -52,7 +52,7 @@ Note: linux version 2.6 handles mmap calls serially among threads, hobbling the 
 
 ===Latch Manager===
 
-To enable multi-processing, a latch manager was written beginning with threads2h and btree2t which uses the first few pages of the btree to host a fixed number of latches.  Threads2h uses sharable pthreads read/write locks for pages, while btree2t uses smaller test & set latches.  The default value for <code>BT_latchtable</code> is 128.  On btree2u the latch table is the same size as the buffer pool.
+To enable multi-processing, a latch manager was written beginning with threads2h and btree2t which uses the first few pages of the btree to host a fixed number of latches.  Threads2h uses sharable pthreads read/write locks for pages, while btree2t uses smaller test & set latches.  The default value for <code>BT_latchtable</code> is 128.  On btree2u the latch table is incorporated with the buffer pool.
 
 ===Detailed Benchmarks===
 
@@ -128,13 +128,13 @@ btree2u         12 32000       920MB      7:38/25:40/ 2:40      128MB/ 4K /  na/
 
 Finally, a penny sort file of 100M unique keys was split into 10 equal pieces of 1GB each, and indexed by 10 threads:
 <pre>
-btree2u tst.dbpenny penny[0-9] w 12 128000
+for file in penny[0-9]; do btree2u tst.dbpenny $file w 12 180000 & done
 
 program         buffer params  btree    elapsed/user /system     pool/page/mmap/threads
 
 threads2h       12 18000 8    17.4GB      53:37/25:42/32:06      18GB/ 4K / 1MB/10
 
-btree2u         12 128000     17.0GB      57:56/33:14/60:02     512MB/ 4K /  na/10 processes
+btree2u         12 180000     17.3GB      56:56/30:14/52:02     720MB/ 4K /  na/10 processes
 </pre>
 
 ===Contact Information===
