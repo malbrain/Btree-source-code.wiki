@@ -85,7 +85,7 @@ threads2h       12 38000 8      36.9GB   30:57/56:38/ 10:27   38GB/ 4K /1MB /5 t
 
 threads2i       12 38000 8      36.9GB   35:25/54:21/ 10:17   38GB/ 4K /1MB /5 threads
 
-threads2j       12 38000 8      36.9GB   32:30/71:18/  8:57   38GB/ 4K /1MB /5 threads
+threads2j       12 38000 8      36.9GB   33:12/51:55/  9:15   38GB/ 4K /1MB /5 threads
 
 btree2t         12 38000 8      36.9GB   24:50/47:19/  8:27   38GB/ 4K /1MB /5 processes
 
