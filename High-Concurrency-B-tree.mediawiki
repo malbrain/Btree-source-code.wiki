@@ -75,7 +75,7 @@ btree2u         12 2000          43.7MB         6:05/17:30/04:33      5 processe
 
 jaluta2         14  4096 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
-Line numbers were appended to the skew1_1 thru skew5_1 dataset lines and the resulting aggregate of 752495240 distinct keys was inserted in parallel by 5 threads. Note that the total btree size of 36.9 GB exceeds memory capacity.
+Line numbers were appended to the skew1_1 thru skew5_1 dataset lines and the resulting aggregate of 743107942 distinct keys was inserted in parallel by 5 threads. Note that the total btree size of 36.9 GB exceeds memory capacity.
 <pre>
 threads2h tst.dbsuper w 12 38000 8 1 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
@@ -85,7 +85,7 @@ threads2h       12 38000 8      36.9GB   30:57/56:38/ 10:27   38GB/ 4K /1MB /5 t
 
 threads2i       12 38000 8      36.9GB   35:25/54:21/ 10:17   38GB/ 4K /1MB /5 threads
 
-threads2j       12 38000 8      36.9GB   33:12/51:55/  9:15   38GB/ 4K /1MB /5 threads
+threads2j       12 38000 8      36.9GB   30:12/54:55/  9:55   38GB/ 4K /1MB /5 threads
 
 btree2t         12 38000 8      36.9GB   24:50/47:19/  8:27   38GB/ 4K /1MB /5 processes
 
@@ -93,7 +93,18 @@ btree2s         12 38000 8      36.9GB   80:18/44:15/237:10   38GB/ 4K /1MB /5 p
 
 btree2u         12 1000000      31.3GB   21:57/47:29/  8:37    4GB/ 4K /na  /5 processes   
 </pre>
+The keys from this dataset were then deleted from the btree to return the tree to an empty condition with no keys, and all deleted nodes chained together on a free list.
+<pre>
+threads2h tst.dbsuper d 12 38000 8 1 skew1_1 skew2_1 skew3_1 skew4_1 skew5_1
 
+program         buffer params    btree    real/user /system  pool/page/mmap/notes
+
+threads2h       12 38000 8      36.9GB   38:26/53:12/ 5:35   38GB/4K  /1M  /5 threads
+
+threads2i       12 38000 8      36.9GB   47:36/52:04/ 8:36   38GB/4K  /1M  /5 threads
+
+threads2j       12 38000 8      36.9GB   50:19/47:23/ 4:20   38GB/4K  /1M  /5 threads     
+</pre>
 Next the 28772169 distinct keys in the distinct_1 dataset with unique line numbers appended across 5 inserts for a total of 143860845 unique keys were inserted in parallel in 5 threads with the following results:
 <pre>
 threads2h tst.dis w 12 8192 8 100000000 distinct_1 distinct_1 distinct_1 distinct_1 distinct_1
