@@ -71,7 +71,7 @@ btree2s          (file-io)        54MB         45:51/13:22/155:96     5 processe
 
 btree2t          (file-io)        54MB         17:07/13:56/34:33      5 processes
 
-btree2u         12 2000          43.7MB         6:05/17:30/04:33      5 processes
+btree2u         12 20000         43.7MB         4:44/16:30/01:30      5 processes
 
 jaluta2         14  4096 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
