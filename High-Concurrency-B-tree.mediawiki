@@ -73,6 +73,8 @@ btree2t          (file-io)        54MB         17:07/13:56/34:33      5 processe
 
 btree2u         12 20000         43.7MB         4:44/16:30/01:30      5 processes
 
+btree2v         12 20000         43.7MB         5:39/17:30/01:20      5 processes
+
 jaluta2         14  4096 0        51MB         88:00/50:00/225:00     5 processes
 </pre>
 Line numbers were appended to the skew1_1 thru skew5_1 dataset lines and the resulting aggregate of 743107942 distinct keys was inserted in parallel by 5 threads. Note that the total btree size of 36.9 GB exceeds memory capacity.
